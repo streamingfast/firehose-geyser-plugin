@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v4.5.0-fh3.0
+
+* Bumped to [Agave 4.5.0](https://github.com/anza-xyz/agave/releases/tag/v4.5.0) (`solana-rpc-client`, `solana-rpc-client-api`, `solana-transaction-status`). The Docker image's Solana validator is now `v4.5.0-fh3.0`. The Geyser plugin interface stays at `agave-geyser-plugin-interface` `6.0.0`, and Agave 4.5.0 changes nothing in the Geyser plugin manager, the plugin host or `transaction-status`.
+* `ACTIVATIONS.md`: Agave 4.5.0 gives 30 features new IDs held by a multisig, among them `block_revenue_sharing`, `relax_fee_payer_constraint` and `alpenglow_fast_leader_handover`. None of the old IDs was activated or pending on any cluster, and the new ones are not activated. Since the last check, `direct_account_pointers_in_program_input`, `enable_sha512_syscall`, `enforce_correct_proof_size` and `remove_inactive_stakes` are activated on mainnet, and `disable_sbpf_v0_v1_v2_deployment`, `loader_v3_set_program_data_to_elf_length` and `set_lamports_per_byte_to_2575` on devnet. All of them change values or nothing the plugin receives, not the block's shape. Statuses checked on 2026-12-08.
+
 ## v4.5.0-rc.1-fh3.0
 
 * Bumped to [Agave 4.5.0-rc.1](https://github.com/anza-xyz/agave/releases/tag/v4.5.0-rc.1) (`solana-rpc-client`, `solana-rpc-client-api`, `solana-transaction-status`). The Docker image's Solana validator is now `v4.5.0-rc.1-fh3.0`. The Geyser plugin interface stays at `agave-geyser-plugin-interface` `6.0.0`, and Agave 4.5.0-rc.1 changes nothing in the Geyser plugin manager, the plugin host or `transaction-status`.
