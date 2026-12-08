@@ -33,10 +33,10 @@ solana-hash = "4.7.0"
 solana-pubkey = "4.4.0"
 solana-signature = "3.6.0"
 
-agave-geyser-plugin-interface = "=6.0.0"
-solana-rpc-client = "=4.5.0-rc.1"
-solana-rpc-client-api = "=4.5.0-rc.1"
-solana-transaction-status = { version = "=4.5.0-rc.1", features = ["agave-unstable-api"] }
+agave-geyser-plugin-interface = "=8.0.0"
+solana-rpc-client = { git = "https://github.com/anza-xyz/agave", rev = "5426d0eec802b30661120a70fe3d48c7e0518434" } # v5.0.0-alpha.2
+solana-rpc-client-api = { git = "https://github.com/anza-xyz/agave", rev = "5426d0eec802b30661120a70fe3d48c7e0518434" } # v5.0.0-alpha.2
+solana-transaction-status = { git = "https://github.com/anza-xyz/agave", rev = "5426d0eec802b30661120a70fe3d48c7e0518434", features = ["agave-unstable-api"] } # v5.0.0-alpha.2
 solana-clock = "4.0.0"
 solana-commitment-config = "3.1.1"
 solana-message = "6.0.0"

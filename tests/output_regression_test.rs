@@ -3,8 +3,9 @@
 //! change what gets written.
 
 use agave_geyser_plugin_interface::geyser_plugin_interface::{
-    GeyserPlugin, ReplicaAccountInfoV3, ReplicaAccountInfoVersions, ReplicaBlockInfoV5,
-    ReplicaBlockInfoVersions, ReplicaTransactionInfoV4, ReplicaTransactionInfoVersions, SlotStatus,
+    GeyserPlugin, ReplicaAccountInfoV3, ReplicaAccountInfoV5, ReplicaAccountInfoVersions,
+    ReplicaBlockInfoV5, ReplicaBlockInfoVersions, ReplicaTransactionInfoV4,
+    ReplicaTransactionInfoV5, ReplicaTransactionInfoVersions, SlotStatus,
 };
 use agave_geyser_plugin_interface::transaction_status_meta::{
     RewardsAndNumPartitions, TransactionStatusMeta,
@@ -110,18 +111,38 @@ fn update_account(
     lamports: u64,
     write_version: u64,
     is_startup: bool,
+    versions: InfoVersions,
 ) {
-    let info = ReplicaAccountInfoV3 {
-        pubkey: address,
-        lamports,
-        owner,
-        executable: false,
-        rent_epoch: 0,
-        data,
-        write_version,
-        txn: None,
+    let v3;
+    let v5;
+    let account = match versions {
+        InfoVersions::Legacy => {
+            v3 = ReplicaAccountInfoV3 {
+                pubkey: address,
+                lamports,
+                owner,
+                executable: false,
+                rent_epoch: 0,
+                data,
+                write_version,
+                txn: None,
+            };
+            ReplicaAccountInfoVersions::V0_0_3(&v3)
+        }
+        InfoVersions::Latest => {
+            v5 = ReplicaAccountInfoV5 {
+                pubkey: address,
+                lamports,
+                owner,
+                executable: false,
+                data,
+                write_version,
+                txn: None,
+                txn_index: None,
+            };
+            ReplicaAccountInfoVersions::V0_0_5(&v5)
+        }
     };
-    let account = ReplicaAccountInfoVersions::V0_0_3(&info);
     if is_startup {
         plugin.update_account_from_snapshot(account, slot).unwrap();
     } else {
@@ -132,7 +153,11 @@ fn update_account(
 /// Runs the workload, with each slot's account updates and transactions spread over
 /// `update_threads` threads,
 /// and returns the number of lines and digest of the block and account block streams.
-fn run_workload(update_threads: usize, unique_write_versions: bool) -> (usize, u64, usize, u64) {
+fn run_workload(
+    update_threads: usize,
+    unique_write_versions: bool,
+    versions: InfoVersions,
+) -> (usize, u64, usize, u64) {
     let cursor_file = NamedTempFile::new().unwrap();
     let block_file = NamedTempFile::new().unwrap();
     let account_block_file = NamedTempFile::new().unwrap();
@@ -183,6 +208,7 @@ fn run_workload(update_threads: usize, unique_write_versions: bool) -> (usize, u
             lamports,
             write_version,
             true,
+            versions,
         );
     }
     plugin.notify_end_of_startup().unwrap();
@@ -262,6 +288,7 @@ fn run_workload(update_threads: usize, unique_write_versions: bool) -> (usize, u
                     {
                         update_account(
                             plugin, *slot, address, owner, data, *lamports, *version, false,
+                            versions,
                         );
                     }
                 });
@@ -276,21 +303,33 @@ fn run_workload(update_threads: usize, unique_write_versions: bool) -> (usize, u
                     (&signature, &message_hash, &transaction, &meta);
                 scope.spawn(move || {
                     for index in (0..transaction_count).skip(thread).step_by(update_threads) {
-                        let info = ReplicaTransactionInfoV4 {
-                            signature,
-                            message_hash,
-                            is_vote: false,
-                            transaction,
-                            transaction_status_meta: meta,
-                            index: index as usize,
+                        let index = index as usize;
+                        let v4;
+                        let v5;
+                        let info = match versions {
+                            InfoVersions::Legacy => {
+                                v4 = ReplicaTransactionInfoV4 {
+                                    signature,
+                                    message_hash,
+                                    is_vote: false,
+                                    transaction,
+                                    transaction_status_meta: meta,
+                                    index,
+                                };
+                                ReplicaTransactionInfoVersions::V0_0_4(&v4)
+                            }
+                            InfoVersions::Latest => {
+                                v5 = ReplicaTransactionInfoV5 {
+                                    signature,
+                                    message_hash,
+                                    transaction,
+                                    transaction_status_meta: meta,
+                                    index,
+                                };
+                                ReplicaTransactionInfoVersions::V0_0_5(&v5)
+                            }
                         };
-                        plugin
-                            .notify_transaction_for_bank(
-                                ReplicaTransactionInfoVersions::V0_0_4(&info),
-                                slot,
-                                0,
-                            )
-                            .unwrap();
+                        plugin.notify_transaction_for_bank(info, slot, 0).unwrap();
                     }
                 });
             }
@@ -336,7 +375,20 @@ fn run_workload(update_threads: usize, unique_write_versions: bool) -> (usize, u
 
 #[test]
 fn test_output_matches_recorded_digest() {
-    let (blocks, blocks_digest, account_blocks, account_blocks_digest) = run_workload(1, false);
+    let (blocks, blocks_digest, account_blocks, account_blocks_digest) =
+        run_workload(1, false, InfoVersions::Legacy);
+    assert!(blocks > 300, "only {} block lines written", blocks);
+    assert_eq!(blocks, account_blocks);
+    assert_eq!(blocks_digest, EXPECTED_BLOCKS_DIGEST);
+    assert_eq!(account_blocks_digest, EXPECTED_ACCOUNT_BLOCKS_DIGEST);
+}
+
+/// Agave 5 sends `ReplicaAccountInfoV5` and `ReplicaTransactionInfoV5`, which must produce the
+/// same output as the older versions.
+#[test]
+fn test_latest_info_versions_match_recorded_digest() {
+    let (blocks, blocks_digest, account_blocks, account_blocks_digest) =
+        run_workload(1, false, InfoVersions::Latest);
     assert!(blocks > 300, "only {} block lines written", blocks);
     assert_eq!(blocks, account_blocks);
     assert_eq!(blocks_digest, EXPECTED_BLOCKS_DIGEST);
@@ -349,8 +401,17 @@ fn test_output_matches_recorded_digest() {
 /// are unique here, like the validator's, since equal ones keep whichever arrives last.
 #[test]
 fn test_output_does_not_depend_on_update_threads() {
-    let single = run_workload(1, true);
+    let single = run_workload(1, true, InfoVersions::Legacy);
     for _ in 0..3 {
-        assert_eq!(run_workload(4, true), single);
+        assert_eq!(run_workload(4, true, InfoVersions::Legacy), single);
     }
+}
+
+/// Which versions of the account and transaction notifications the workload sends.
+#[derive(Clone, Copy)]
+enum InfoVersions {
+    /// `ReplicaAccountInfoV3` and `ReplicaTransactionInfoV4`
+    Legacy,
+    /// `ReplicaAccountInfoV5` and `ReplicaTransactionInfoV5`, sent by Agave 5
+    Latest,
 }
