@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v5.0.0-alpha.2-fh3.0
+
+* Bumped to [Agave 5.0.0-alpha.2](https://github.com/anza-xyz/agave/releases/tag/v5.0.0-alpha.2), an alpha of the new 5.0 line. The Docker image's Solana validator is now `v5.0.0-alpha.2-fh3.0`. Agave 5.0.0-alpha.2 is not on crates.io yet, so `solana-rpc-client`, `solana-rpc-client-api` and `solana-transaction-status` come from the upstream `v5.0.0-alpha.2` tag, pinned by commit. Agave 5 runs Alpenglow only and cannot follow a cluster that has not activated it.
+* The Geyser plugin interface is now `agave-geyser-plugin-interface` `8.0.0`. Agave 5 sends account updates as `ReplicaAccountInfoV5` and transactions as `ReplicaTransactionInfoV5`, which drops `is_vote`. The plugin handles both, with the same output as the older versions. A plugin built for Agave 4.5 would receive no transaction from Agave 5. Agave still sends no transaction index with account updates, so the plugin still matches signatures to fill `transaction_indexes`.
+* Agave 5 adds `loaded_accounts_data_size` to the transaction status meta it stores and returns from RPC. The Geyser notification does not carry it, so blocks do not have it.
+* Agave 5 adds a `notify_bank_creation` callback and sends `Dead` through `update_bank_status`. The plugin uses neither: a dead bank's data is dropped when the slot's confirmed bank is sent, as before.
+* `ACTIVATIONS.md`: added the 6 features new in Agave 5.0.0-alpha.2 (`raise_block_limit_200ms_60m` to `_100m` from SIMD-0698, and `increase_tx_v1_account_lock_limit_128`), none activated and none changing the block's shape. `increase_tx_v1_account_lock_limit` is renamed `increase_tx_v1_account_lock_limit_96`. Agave no longer checks `raise_block_limits_to_100m`, `custom_commission_collector`, `relax_post_exec_min_balance_check` and `loaderv3_programdata_size_floor`, which are active on every cluster we serve, or `deprecate_legacy_vote_ixs`: the vote program now rejects every TowerBFT vote instruction. Since the last check, `direct_account_pointers_in_program_input`, `enable_sha512_syscall`, `enforce_correct_proof_size` and `remove_inactive_stakes` are activated on mainnet. They change values only. Statuses checked on 2026-12-08.
+
 ## v4.5.0-rc.1-fh3.0
 
 * Bumped to [Agave 4.5.0-rc.1](https://github.com/anza-xyz/agave/releases/tag/v4.5.0-rc.1) (`solana-rpc-client`, `solana-rpc-client-api`, `solana-transaction-status`). The Docker image's Solana validator is now `v4.5.0-rc.1-fh3.0`. The Geyser plugin interface stays at `agave-geyser-plugin-interface` `6.0.0`, and Agave 4.5.0-rc.1 changes nothing in the Geyser plugin manager, the plugin host or `transaction-status`.
