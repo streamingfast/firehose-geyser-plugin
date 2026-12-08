@@ -198,6 +198,7 @@ impl GeyserPlugin for LoggerPlugin {
     ) -> PluginResult<()> {
         let event = match transaction {
             ReplicaTransactionInfoVersions::V0_0_4(_) => "notify_transaction:v4",
+            ReplicaTransactionInfoVersions::V0_0_5(_) => "notify_transaction:v5",
         };
 
         if let Some(mutex) = &self.inner {
