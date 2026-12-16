@@ -4,6 +4,7 @@ Every feature Agave defines, with its status on the clusters we serve and its ef
 
 * Agave version: `v5.0.0-alpha.2`
 * Statuses checked: 2026-12-08, on `api.mainnet-beta.solana.com`, `api.testnet.solana.com` and `api.devnet.solana.com`
+* Feature IDs: Agave `v5.0.0-alpha.2` keeps the feature IDs from before the 4.5.0 rekeying (anza-xyz/agave#17335). A 5.0.0-alpha.2 validator therefore activates features that are still pending on mainnet and that a 4.5.0 node ignores. This only happens on devnet, never on mainnet. `enable_tx_v1` is active on all three clusters, and the plugin maps v1 messages (`version: 1`, with the inline `transaction_config`).
 
 Effects:
 
