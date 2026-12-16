@@ -1,7 +1,5 @@
 use agave_geyser_plugin_interface::block_footer::VersionedBlockFooter;
-use agave_geyser_plugin_interface::geyser_plugin_interface::{
-    ReplicaTransactionInfoV4, SlotStatus,
-};
+use agave_geyser_plugin_interface::geyser_plugin_interface::SlotStatus;
 use agave_geyser_plugin_interface::transaction_status_meta as geyser_meta;
 use {
     crate::{config::Config as PluginConfig, state::BlockInfo, state::State},
@@ -280,6 +278,25 @@ impl Plugin {
             }
 
             ReplicaAccountInfoVersions::V0_0_4(account) => {
+                let writer = match (account.txn_index, account.txn) {
+                    (Some(index), _) => Some(AccountWriter::Index(index as u32)),
+                    (None, Some(txn)) => Some(signature_writer(txn.signature())),
+                    (None, None) => None,
+                };
+                self.set_account(
+                    slot,
+                    bank_id,
+                    account.pubkey,
+                    account.data,
+                    account.owner,
+                    account.write_version,
+                    account.lamports == 0,
+                    writer,
+                    is_startup,
+                );
+            }
+
+            ReplicaAccountInfoVersions::V0_0_5(account) => {
                 let writer = match (account.txn_index, account.txn) {
                     (Some(index), _) => Some(AccountWriter::Index(index as u32)),
                     (None, Some(txn)) => Some(signature_writer(txn.signature())),
@@ -624,9 +641,14 @@ impl GeyserPlugin for Plugin {
         let _timing = NOTIFY_TRANSACTION.start();
 
         let (index, compiled_transaction) = match transaction {
-            ReplicaTransactionInfoVersions::V0_0_4(info) => {
-                (info.index, v4_to_confirm_transaction(info))
-            }
+            ReplicaTransactionInfoVersions::V0_0_4(info) => (
+                info.index,
+                to_confirmed_transaction(info.transaction, info.transaction_status_meta),
+            ),
+            ReplicaTransactionInfoVersions::V0_0_5(info) => (
+                info.index,
+                to_confirmed_transaction(info.transaction, info.transaction_status_meta),
+            ),
         };
 
         let tx = ConfirmTransactionWithIndex {
@@ -800,13 +822,13 @@ pub unsafe extern "C" fn _create_plugin() -> *mut dyn GeyserPlugin {
 
 // Below are just transformation functions to help with decoding different versions of the data sent to the plugin
 
-fn v4_to_confirm_transaction(tx: &'_ ReplicaTransactionInfoV4<'_>) -> ConfirmedTransaction {
+fn to_confirmed_transaction(
+    transaction: &VersionedTransaction,
+    meta: &geyser_meta::TransactionStatusMeta,
+) -> ConfirmedTransaction {
     ConfirmedTransaction {
-        transaction: Some(versioned_to_transaction(
-            tx.transaction,
-            tx.transaction_status_meta.loaded_addresses,
-        )),
-        meta: Some(to_transaction_meta_status(tx.transaction_status_meta)),
+        transaction: Some(versioned_to_transaction(transaction, meta.loaded_addresses)),
+        meta: Some(to_transaction_meta_status(meta)),
     }
 }
 

@@ -231,6 +231,7 @@ fn check_replica_transaction_info_versions() {
 
     match versions {
         agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaTransactionInfoVersions::V0_0_4(_) => {}
+        agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaTransactionInfoVersions::V0_0_5(_) => {}
     }
 }
 
@@ -249,6 +250,37 @@ fn check_replica_transaction_info_v4() {
     } = info;
 }
 
+#[allow(dead_code, invalid_value)]
+fn check_replica_transaction_info_v5() {
+    let info: agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaTransactionInfoV5 =
+        unsafe { std::mem::zeroed() };
+
+    let agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaTransactionInfoV5 {
+        signature: _,
+        message_hash: _, // derived from the message, which the block carries
+        transaction: _,
+        transaction_status_meta: _,
+        index: _,
+    } = info;
+}
+
+#[allow(dead_code, invalid_value)]
+fn check_replica_account_info_v5() {
+    let info: agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaAccountInfoV5 =
+        unsafe { std::mem::zeroed() };
+
+    let agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaAccountInfoV5 {
+        pubkey: _,
+        lamports: _, // only whether it is zero, as `deleted`
+        owner: _,
+        executable: _, // account blocks have no field for it
+        data: _,
+        write_version: _,
+        txn: _,
+        txn_index: _,
+    } = info;
+}
+
 #[allow(dead_code)]
 fn check_replica_account_info_versions() {
     let versions: agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaAccountInfoVersions = unsafe { std::mem::zeroed() };
@@ -258,6 +290,7 @@ fn check_replica_account_info_versions() {
         agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaAccountInfoVersions::V0_0_2(_) => {}
         agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaAccountInfoVersions::V0_0_3(_) => {}
         agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaAccountInfoVersions::V0_0_4(_) => {}
+        agave_geyser_plugin_interface::geyser_plugin_interface::ReplicaAccountInfoVersions::V0_0_5(_) => {}
     }
 }
 
