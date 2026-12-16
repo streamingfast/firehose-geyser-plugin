@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v4.5.1-fh3.0
+
+* Bumped to [Agave 4.5.1](https://github.com/anza-xyz/agave/releases/tag/v4.5.1) (`solana-rpc-client`, `solana-rpc-client-api`, `solana-transaction-status`). The Docker image's Solana validator is now `v4.5.1-fh3.0`. The Geyser plugin interface stays at `agave-geyser-plugin-interface` `6.0.0`, and Agave 4.5.1 changes nothing in the Geyser plugin manager, the plugin host or `transaction-status`.
+* `ACTIVATIONS.md`: Agave 4.5.1 adds, removes and rekeys no feature. Since the last check, `set_lamports_per_byte_to_2575`, `disable_sbpf_v0_v1_v2_deployment` and `loader_v3_set_program_data_to_elf_length` are activated on mainnet at slots 479520000, 479952000 and 480384000. They change values only, not the block's shape. `runtime/src/bank.rs` line references follow Agave 4.5.1. Statuses checked on 2026-12-16.
+
 ## v4.5.0-fh3.0
 
 * Bumped to [Agave 4.5.0](https://github.com/anza-xyz/agave/releases/tag/v4.5.0) (`solana-rpc-client`, `solana-rpc-client-api`, `solana-transaction-status`). The Docker image's Solana validator is now `v4.5.0-fh3.0`. The Geyser plugin interface stays at `agave-geyser-plugin-interface` `6.0.0`, and Agave 4.5.0 changes nothing in the Geyser plugin manager, the plugin host or `transaction-status`.
