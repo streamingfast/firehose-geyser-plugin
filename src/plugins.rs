@@ -37,6 +37,7 @@ use solana_rpc_client::rpc_client::RpcClient;
 use solana_signature::Signature;
 
 use crate::block_printer::BlockPrinter;
+use crate::table_alloc::TableMemory;
 
 use solana_clock::BankId;
 use solana_hash::Hash;
@@ -337,6 +338,12 @@ impl Plugin {
 impl Plugin {
     fn load_inner(&mut self, config_file: &str) -> PluginResult<()> {
         let plugin_config = PluginConfig::load_from_file(config_file)?;
+        let table_memory = if plugin_config.account_cache_huge_pages {
+            TableMemory::Allocator
+        } else {
+            TableMemory::Mapped
+        };
+        crate::table_alloc::set_default_memory(table_memory);
         let filter_level =
             LevelFilter::from_str(plugin_config.log.level.as_str()).unwrap_or(LevelFilter::Info);
 
@@ -359,6 +366,7 @@ impl Plugin {
         }
 
         debug!("on load with config: {:?}", plugin_config);
+        info!("account cache tables memory: {:?}", table_memory);
 
         let local_rpc_client = RpcClient::new(plugin_config.local_rpc_client.endpoint);
         let remote_rpc_client = RpcClient::new(plugin_config.remote_rpc_client.endpoint);

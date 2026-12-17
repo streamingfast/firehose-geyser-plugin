@@ -22,6 +22,14 @@ thread_local! {
     static STRIPE: Cell<usize> = const { Cell::new(usize::MAX) };
 }
 
+/// Adds `bytes` (negative to subtract) to the plugin's live bytes, for memory the plugin maps
+/// without the allocator.
+#[inline]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn record(bytes: isize) {
+    count(bytes);
+}
+
 #[inline]
 fn count(bytes: isize) {
     let stripe = STRIPE

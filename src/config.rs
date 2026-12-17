@@ -30,6 +30,12 @@ pub struct Config {
     /// holds but no longer uses, and log how much the process's heap changed.
     #[serde(default)]
     pub release_free_memory: bool,
+
+    /// Take the account cache tables from the allocator, where they may land on transparent
+    /// huge pages, instead of mappings that refuse them. This is the exposure to the Linux
+    /// lazy-free data loss (CVE-2026-97945) the mappings avoid: only for testing, off by default.
+    #[serde(default)]
+    pub account_cache_huge_pages: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -93,6 +99,19 @@ mod tests {
         "cursor_file": "",
         "account_block_destination_file": "",
         "block_destination_file": """#;
+
+    #[test]
+    fn test_account_cache_huge_pages_defaults_to_off() {
+        let config = Config::load_from_str(&format!("{{ {} }}", REQUIRED)).unwrap();
+        assert!(!config.account_cache_huge_pages);
+
+        let config = Config::load_from_str(&format!(
+            r#"{{ {}, "account_cache_huge_pages": true }}"#,
+            REQUIRED
+        ))
+        .unwrap();
+        assert!(config.account_cache_huge_pages);
+    }
 
     #[test]
     fn test_release_free_memory_defaults_to_off() {

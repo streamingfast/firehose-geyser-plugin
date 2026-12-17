@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v4.5.1-fh3.0-1
+
+* Fix account blocks missing the deletion under the previous owner of closed accounts, and re-sending unchanged accounts as new, on validators running for days. The account cache's tables (one entry per account on the chain, tens of gigabytes) came from the allocator, which places them in arenas advised for transparent huge pages and reused after `MADV_FREE`. Linux kernels from 6.6 drop the rewritten contents of such a huge page once NUMA balancing or `mprotect` touches its page table entry and memory gets tight ([CVE-2026-97945](https://www.cve.org/CVERecord?id=CVE-2026-97945), fixed in 6.6.158, 6.12.111, 6.18.53 and 7.2.7): whole 2 MiB ranges of the tables read back as zeros while the table still counted the entries, so the accounts in them were unknown to the cache. The tables are now anonymous mappings taken straight from the kernel, with transparent huge pages refused, which keeps them out of both the arenas and the huge page code paths. The mapped bytes still count in `plugin_live_bytes`. The new `account_cache_huge_pages` config flag (off by default) takes the tables from the allocator as before, to reproduce the exposure on purpose.
+* Add a check of the account cache with the memory stats every 100 slots: each round looks at up to 262,144 entries of one shard, a few milliseconds under the state lock, moving to the next shard once it is done, and counts the entries whose key does not belong to the shard, which only happens when the memory of the table changed outside the plugin. An error names the shard and asks for a restart from a snapshot. The whole cache is covered in 256 rounds plus one per 262,144 entries, about two days on mainnet.
+
 ## v4.5.1-fh3.0
 
 * Bumped to [Agave 4.5.1](https://github.com/anza-xyz/agave/releases/tag/v4.5.1) (`solana-rpc-client`, `solana-rpc-client-api`, `solana-transaction-status`). The Docker image's Solana validator is now `v4.5.1-fh3.0`. The Geyser plugin interface stays at `agave-geyser-plugin-interface` `6.0.0`, and Agave 4.5.1 changes nothing in the Geyser plugin manager, the plugin host or `transaction-status`.

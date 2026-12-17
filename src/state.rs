@@ -1,6 +1,7 @@
 use crate::block_printer::BlockPrinter;
 use crate::config::DevelopmentConfig;
 use crate::pb;
+use crate::table_alloc::TableAlloc;
 use crate::utils::{convert_sol_timestamp, create_account_block};
 use lazy_static::lazy_static;
 use pb::sf::solana::r#type::v1::Account;
@@ -249,14 +250,21 @@ const SHARDS: usize = 256;
 /// every account is tens of GB. The locks let snapshot accounts, which Agave sends from one
 /// thread per CPU, be recorded in parallel.
 pub struct ShardedMap<V> {
-    shards: Vec<CachePadded<Mutex<HashMap<[u8; 32], V>>>>,
+    shards: Vec<CachePadded<Mutex<ShardMap<V>>>>,
+}
+
+/// A shard's table. Its memory comes from `TableAlloc`, not the allocator: see `table_alloc`.
+type ShardMap<V> = hashbrown::HashMap<[u8; 32], V, rustc_hash::FxBuildHasher, TableAlloc>;
+
+fn new_shard<V>() -> ShardMap<V> {
+    ShardMap::with_hasher_in(rustc_hash::FxBuildHasher, TableAlloc::default())
 }
 
 impl<V> Default for ShardedMap<V> {
     fn default() -> Self {
         ShardedMap {
             shards: (0..SHARDS)
-                .map(|_| CachePadded(Mutex::new(HashMap::default())))
+                .map(|_| CachePadded(Mutex::new(new_shard())))
                 .collect(),
         }
     }
@@ -278,6 +286,24 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().expect("account cache lock poisoned")
 }
 
+/// Where the integrity check of a `ShardedMap` resumes: see [`ShardedMap::check`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CheckCursor {
+    /// The shard under check.
+    shard: usize,
+    /// Entries of that shard already looked at.
+    skip: usize,
+}
+
+/// What one round of the integrity check found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CheckRound {
+    /// The shard the round looked at.
+    pub shard: usize,
+    /// Entries found that do not belong to the shard.
+    pub misplaced: usize,
+}
+
 impl<V: Copy> ShardedMap<V> {
     #[inline]
     fn shard(key: &[u8; 32]) -> usize {
@@ -287,7 +313,7 @@ impl<V: Copy> ShardedMap<V> {
     }
 
     #[inline]
-    fn lock_shard(&self, key: &[u8; 32]) -> std::sync::MutexGuard<'_, HashMap<[u8; 32], V>> {
+    fn lock_shard(&self, key: &[u8; 32]) -> std::sync::MutexGuard<'_, ShardMap<V>> {
         lock(&self.shards[Self::shard(key)])
     }
 
@@ -305,6 +331,62 @@ impl<V: Copy> ShardedMap<V> {
         self.shards.iter().map(|shard| lock(shard).len()).sum()
     }
 
+    /// Entries of shard `shard` whose key does not belong there, over the whole shard: see
+    /// [`check`](Self::check).
+    #[cfg(test)]
+    pub fn misplaced(&self, shard: usize) -> usize {
+        let mut cursor = CheckCursor { shard, skip: 0 };
+        self.check(&mut cursor, usize::MAX).misplaced
+    }
+
+    /// One round of the integrity check: looks at up to `limit` entries of the shard `cursor`
+    /// points at, from where the last round stopped, and moves `cursor` forward, to the next
+    /// shard once this one is done. Rounds visit the shards in turn, so the whole map gets
+    /// checked over time without ever holding a shard for long.
+    ///
+    /// A key is placed by one of its bytes, so a key in the wrong shard means the table's memory
+    /// changed behind the plugin's back, as when the kernel dropped pages of it (see
+    /// `table_alloc`): the entries that were there are gone, and the ones found are
+    /// unreachable. An all-zero key is the System program's and belongs in shard 0, once: the
+    /// entry a lookup reaches is legitimate, any other all-zero key is a zeroed entry.
+    ///
+    /// Entries inserted meanwhile may move the ones not yet looked at, so a round can skip or
+    /// repeat a few; the check is a watchdog, not an audit. Each entry is judged on its own in
+    /// the round that sees it, so a repeat never turns a healthy shard into a finding.
+    pub fn check(&self, cursor: &mut CheckCursor, limit: usize) -> CheckRound {
+        debug_assert!(limit > 0, "a round of zero entries never moves on");
+        let shard = cursor.shard;
+        let mut misplaced = 0usize;
+        let mut scanned = 0usize;
+        {
+            let table = lock(&self.shards[shard]);
+            let zero_key = [0u8; 32];
+            // The one all-zero key a lookup reaches, by address: a second one, unreachable,
+            // lives at another address.
+            let reachable_zero = table
+                .get_key_value(&zero_key)
+                .map(|(key, _)| std::ptr::from_ref(key));
+            // Skipping reads the control bytes only, not the keys.
+            for key in table.keys().skip(cursor.skip).take(limit) {
+                scanned += 1;
+                if Self::shard(key) != shard
+                    || (*key == zero_key && Some(std::ptr::from_ref(key)) != reachable_zero)
+                {
+                    misplaced += 1;
+                }
+            }
+        }
+        if scanned < limit {
+            *cursor = CheckCursor {
+                shard: (shard + 1) % SHARDS,
+                skip: 0,
+            };
+        } else {
+            cursor.skip += scanned;
+        }
+        CheckRound { shard, misplaced }
+    }
+
     /// Converts the shards on a few threads, each dropping a source shard once converted, so
     /// the conversion never holds more than one extra shard per thread.
     fn convert<W: Send>(self, convert: impl Fn(V) -> Option<W> + Sync) -> ShardedMap<W>
@@ -312,12 +394,12 @@ impl<V: Copy> ShardedMap<V> {
         V: Send,
     {
         const THREADS: usize = 8;
-        let mut sources: Vec<Option<HashMap<[u8; 32], V>>> = self
+        let mut sources: Vec<Option<ShardMap<V>>> = self
             .shards
             .into_iter()
             .map(|shard| Some(shard.0.into_inner().expect("account cache lock poisoned")))
             .collect();
-        let mut converted: Vec<Option<HashMap<[u8; 32], W>>> = (0..SHARDS).map(|_| None).collect();
+        let mut converted: Vec<Option<ShardMap<W>>> = (0..SHARDS).map(|_| None).collect();
         let chunk = SHARDS.div_ceil(THREADS);
         std::thread::scope(|scope| {
             for (sources, converted) in sources.chunks_mut(chunk).zip(converted.chunks_mut(chunk)) {
@@ -325,7 +407,7 @@ impl<V: Copy> ShardedMap<V> {
                 scope.spawn(move || {
                     for (source, converted) in sources.iter_mut().zip(converted.iter_mut()) {
                         let source = source.take().expect("shard converted once");
-                        let mut shard = HashMap::default();
+                        let mut shard = new_shard();
                         shard.reserve(source.len());
                         shard.extend(
                             source
@@ -723,6 +805,14 @@ impl AccountCache {
         }
     }
 
+    /// One round of the integrity check, none during startup: see `ShardedMap::check`.
+    pub fn check(&self, cursor: &mut CheckCursor, limit: usize) -> Option<CheckRound> {
+        match &self.accounts {
+            Accounts::Running(accounts) => Some(accounts.check(cursor, limit)),
+            Accounts::Startup { .. } => None,
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -908,6 +998,8 @@ pub struct State {
 
     /// Slot of the last `memory stats` log line.
     pub last_stats_slot: u64,
+    /// Where the account cache integrity check, run with the memory stats, resumes.
+    pub cache_check: CheckCursor,
     /// Transactions received for a slot at or below `last_sent_block`, which are never sent.
     pub late_transactions: AtomicU64,
     /// Account updates received for a slot at or below `last_sent_block`.
@@ -921,6 +1013,11 @@ pub struct State {
 }
 
 const MEMORY_STATS_INTERVAL_SLOTS: u64 = 100;
+/// Account cache entries looked at by each round of the integrity check, under the state lock:
+/// 262,144 entries of 44 bytes, 11.5 MB, a few milliseconds. Mainnet held 1,240,021,099
+/// accounts at slot 482,633,048, 4,843,832 per shard: 19 rounds per shard, 4,864 rounds for the
+/// whole cache, 486,400 slots, about 54 hours at 400 ms per slot.
+const CACHE_CHECK_ENTRIES_PER_ROUND: usize = 1 << 18;
 
 impl State {
     pub fn new(
@@ -955,6 +1052,7 @@ impl State {
             processed_slots: HashMap::default(),
 
             last_stats_slot: 0,
+            cache_check: CheckCursor::default(),
             late_transactions: AtomicU64::new(0),
             late_account_updates: AtomicU64::new(0),
             release_free_memory: false,
@@ -994,6 +1092,7 @@ impl State {
             cursor_path: self.cursor_path.clone(),
             dev_config: self.dev_config.clone(),
             last_stats_slot: self.last_stats_slot,
+            cache_check: self.cache_check,
             late_transactions: AtomicU64::new(self.late_transactions.load(AtomicOrdering::Relaxed)),
             late_account_updates: AtomicU64::new(
                 self.late_account_updates.load(AtomicOrdering::Relaxed),
@@ -2033,7 +2132,7 @@ impl State {
 
     /// Logs the size of every map the plugin keeps between notifications, plus the
     /// fifo writes still in flight, so memory growth can be attributed to one of them.
-    pub fn log_memory_stats(&self, slot: u64) {
+    pub fn log_memory_stats(&mut self, slot: u64) {
         use crate::stats::{
             NOTIFY_BLOCK_METADATA, NOTIFY_TRANSACTION, PENDING_ACCOUNT_BLOCK_WRITES,
             PENDING_BLOCK_WRITES, PENDING_WRITE_BYTES, RPC_BLOCK_FETCH, STATE_LOCK_WAIT,
@@ -2092,6 +2191,18 @@ impl State {
             process_rss_anon,
             process_swap,
         );
+        let round = self
+            .account_cache
+            .check(&mut self.cache_check, CACHE_CHECK_ENTRIES_PER_ROUND);
+        if let Some(CheckRound { shard, misplaced }) = round.filter(|round| round.misplaced > 0) {
+            error!(
+                "account cache shard {} holds {} entries whose key does not belong there at slot {}: \
+                 the memory of the cache was changed outside the plugin, accounts are missing \
+                 from it, and the account blocks sent since are missing deletions under the \
+                 previous owner of closed accounts. Restart the validator from a snapshot.",
+                shard, misplaced, slot
+            );
+        }
         if self.release_free_memory {
             let started = std::time::Instant::now();
             crate::heap::release_free_memory();
@@ -5467,6 +5578,141 @@ mod tests {
         state.set_confirmed_bank(101, kept);
         state.set_confirmed_slot_unless_sent(101, true);
         assert_eq!(state.last_sent_block, Some(101));
+    }
+
+    #[test]
+    fn test_sharded_map_counts_keys_that_do_not_belong_to_their_shard() {
+        let map = ShardedMap::<u8>::default();
+        let mut key = [7u8; 32];
+        key[16] = 3;
+        map.insert(key, 1);
+        // The System program: the one legitimate all-zero key, in shard 0.
+        map.insert([0u8; 32], 2);
+        assert_eq!(
+            (0..SHARDS).map(|shard| map.misplaced(shard)).sum::<usize>(),
+            0
+        );
+
+        // The memory behind entries turned to zeros, as when the kernel dropped the pages
+        // backing them.
+        lock(&map.shards[3]).insert([0u8; 32], 9);
+        let mut key = [1u8; 32];
+        key[16] = 0;
+        lock(&map.shards[5]).insert(key, 9);
+        assert_eq!(map.misplaced(3), 1);
+        assert_eq!(map.misplaced(5), 1);
+        assert_eq!(map.misplaced(0), 0);
+        assert_eq!(map.get(&[0u8; 32]), Some(2));
+    }
+
+    #[test]
+    fn test_sharded_map_check_walks_the_shards_in_bounded_rounds() {
+        let map = ShardedMap::<u8>::default();
+        for i in 0..5u8 {
+            let mut key = [i + 1; 32];
+            key[16] = 0;
+            map.insert(key, i);
+        }
+        map.insert([0u8; 32], 9);
+        // Two all-zero keys in shard 0: one too many, found in whichever round sees the one a
+        // lookup does not reach.
+        // SAFETY: a duplicate key leaves the table in an unspecified but memory-safe state,
+        // which is the point: lookups keep working on the entries the check walks.
+        unsafe { lock(&map.shards[0]).insert_unique_unchecked([0u8; 32], 9) };
+        let mut key = [4u8; 32];
+        key[16] = 1;
+        lock(&map.shards[2]).insert(key, 9);
+
+        let mut cursor = CheckCursor::default();
+        let mut rounds = Vec::new();
+        // 7 entries in shard 0 take 4 rounds of 2 (the last one, short, closes the shard).
+        for _ in 0..4 {
+            rounds.push(map.check(&mut cursor, 2));
+        }
+        assert!(rounds.iter().all(|round| round.shard == 0));
+        assert_eq!(rounds.iter().map(|round| round.misplaced).sum::<usize>(), 1);
+        assert_eq!(cursor, CheckCursor { shard: 1, skip: 0 });
+        // The legitimate all-zero key alone is never a finding, however the rounds fall.
+        assert_eq!(map.misplaced(0), 1);
+        assert_eq!(ShardedMap::<u8>::default().misplaced(0), 0);
+
+        // Empty shard: one round, nothing found, cursor moves on.
+        assert_eq!(
+            map.check(&mut cursor, 2),
+            CheckRound {
+                shard: 1,
+                misplaced: 0
+            }
+        );
+        assert_eq!(
+            map.check(&mut cursor, 2),
+            CheckRound {
+                shard: 2,
+                misplaced: 1
+            }
+        );
+        assert_eq!(cursor.shard, 3);
+
+        // The cursor wraps around after the last shard.
+        cursor = CheckCursor {
+            shard: SHARDS - 1,
+            skip: 0,
+        };
+        map.check(&mut cursor, 2);
+        assert_eq!(cursor.shard, 0);
+    }
+
+    /// Enough entries in one shard for its table to exceed `table_alloc::MAP_THRESHOLD`, so
+    /// on Linux the table is resized from the global allocator into a mapping and freed from
+    /// it: 70,000 entries need 131,072 buckets of 32 + 8 bytes, over 5 MB.
+    #[test]
+    fn test_sharded_map_shard_survives_growing_into_a_mapped_table() {
+        let map = ShardedMap::<u64>::default();
+        let keys: Vec<[u8; 32]> = (0..70_000u32)
+            .map(|i| {
+                let mut key = [0u8; 32];
+                key[..4].copy_from_slice(&i.to_le_bytes());
+                key[16] = 9;
+                key[31] = 1;
+                key
+            })
+            .collect();
+        for (i, key) in keys.iter().enumerate() {
+            map.insert(*key, i as u64);
+        }
+        assert!(lock(&map.shards[9]).capacity() >= 70_000);
+        for (i, key) in keys.iter().enumerate() {
+            assert_eq!(map.get(key), Some(i as u64));
+        }
+        assert_eq!(map.len(), 70_000);
+        assert_eq!(map.misplaced(9), 0);
+        assert_eq!(
+            (0..SHARDS).map(|shard| map.misplaced(shard)).sum::<usize>(),
+            0
+        );
+        drop(map);
+    }
+
+    #[test]
+    fn test_account_cache_reports_no_misplaced_entries_during_startup_or_after() {
+        let mut cache = AccountCache::default();
+        cache
+            .set_on_startup([1u8; 32], [2u8; 32], 10, 1, false)
+            .unwrap();
+        let mut cursor = CheckCursor::default();
+        assert_eq!(cache.check(&mut cursor, usize::MAX), None);
+        assert_eq!(cursor, CheckCursor::default());
+        cache.end_startup();
+        cache.insert([1u8; 32], [3u8; 32], 11);
+        let rounds: Vec<CheckRound> = (0..SHARDS)
+            .map(|_| cache.check(&mut cursor, usize::MAX).unwrap())
+            .collect();
+        assert!(rounds.iter().all(|round| round.misplaced == 0));
+        assert_eq!(
+            rounds.iter().map(|round| round.shard).collect::<Vec<_>>(),
+            (0..SHARDS).collect::<Vec<_>>()
+        );
+        assert_eq!(cursor, CheckCursor::default());
     }
 
     /// The pending changes of a slot, merged across shards.

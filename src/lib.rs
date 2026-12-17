@@ -5,6 +5,7 @@ mod pb;
 pub mod plugins;
 mod state;
 mod stats;
+mod table_alloc;
 mod type_checks;
 mod utils;
 
