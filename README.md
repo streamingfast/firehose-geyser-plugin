@@ -72,6 +72,7 @@ firecore start reader-node-stdin \
     "cursor_file": "/path/to/cursor.fh",
     "noop": false,
     "release_free_memory": false,
+    "account_cache_huge_pages": false,
     "log": {
         "level": "INFO"
     }
@@ -90,6 +91,7 @@ Flags:
   * `cursor_file`: path where the cursor will be written. This is used for optimizations when restarting the server.
   * `noop`: for debugging - when set to true, blocks are not printed to the FIFO destination files, but a log indicates which block would be written.
   * `release_free_memory`: optional, default `false`. Every 100 slots, makes the plugin's allocator (mimalloc) return to the OS the memory it holds but no longer uses, and logs the process's heap afterwards (`released free plugin memory at slot ...`). Costs a few milliseconds under the plugin's state lock each time. Memory freed at end of startup is always returned.
+  * `account_cache_huge_pages`: optional, default `false`. Takes the account cache tables from the plugin's allocator, where they may land on transparent huge pages, instead of anonymous mappings that refuse them. This restores the exposure to the Linux lazy-free data loss ([CVE-2026-97945](https://www.cve.org/CVERecord?id=CVE-2026-97945)) the mappings exist to avoid: only for reproducing it in a test setup.
   * `log.level`: one of [TRACE, DEBUG, INFO] to get anything interesting.
 
 * agave-validator must be run with the following flag: `--geyser-plugin-config /path/to/libfirehose-geyser-plugin.json`

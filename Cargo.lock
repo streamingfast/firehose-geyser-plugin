@@ -1154,6 +1154,7 @@ version = "4.4.0-rc.1"
 dependencies = [
  "agave-geyser-plugin-interface",
  "ahash",
+ "allocator-api2",
  "base64 0.22.1",
  "bincode",
  "bs58",
@@ -1163,6 +1164,7 @@ dependencies = [
  "hashbrown 0.15.5",
  "hex",
  "lazy_static",
+ "libc",
  "libmimalloc-sys",
  "log",
  "mimalloc",
