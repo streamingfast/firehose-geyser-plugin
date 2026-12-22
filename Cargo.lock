@@ -20,9 +20,9 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "agave-feature-set"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40feed89a4a27bab1bd9560e8872f3db7167cb724341d4382616505d5408153a"
+checksum = "74a63f8b3604e2a34f01ac9808fab0c089610df3426a658a9de466553a7336f4"
 dependencies = [
  "ahash",
  "solana-epoch-schedule",
@@ -53,18 +53,18 @@ dependencies = [
 
 [[package]]
 name = "agave-random"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3a95cd7c80524e8e9ae0463f3d0735b690cd6cfd2d0c06497c5e0ad469459d3a"
+checksum = "d8dcf1721f5d0ab9d7f334d36be19aa70b1f3394d1a31d7763ffd702d62055d9"
 dependencies = [
  "rand 0.9.4",
 ]
 
 [[package]]
 name = "agave-reserved-account-keys"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2afe4593cec00f11b1ffe1f8b106c1d3f07c595b7a7406226a4bbd2257cf788"
+checksum = "6014ac9c659c484a3fb4f7287e65db9f1eaf9cf1acbe1b32fa01f27e04b54856"
 dependencies = [
  "agave-feature-set",
  "solana-pubkey 4.4.0",
@@ -90,9 +90,9 @@ dependencies = [
 
 [[package]]
 name = "agave-votor-messages"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a6dc7bbb4a1718e2a7ed95c00883f3645c5babd3421b57272bf8775cabe456e"
+checksum = "c015d3118ede3f1778db0d1330c5a3422ff70693425d17c4077bdf2686d90efb"
 dependencies = [
  "agave-feature-set",
  "log",
@@ -3063,9 +3063,9 @@ dependencies = [
 
 [[package]]
 name = "solana-account-decoder"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7013f2e07802a3d5774719028b5463331366b4a3a700c455645c7b9f8a49da1f"
+checksum = "f902996224563c3078b4a68a23d208a25e368aabd3c0257ddc8a3cfa1e928d9d"
 dependencies = [
  "Inflector",
  "base64 0.23.1",
@@ -3108,9 +3108,9 @@ dependencies = [
 
 [[package]]
 name = "solana-account-decoder-client-types"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9baa42bb6ac3633a539aa93f7d049645920db996a4ed079d65317cc1d6b766be"
+checksum = "5e08cbe9ead6f032b413ebf59cb7a80ed68c35c250de7323356484d185fb6e22"
 dependencies = [
  "base64 0.23.1",
  "bs58",
@@ -3248,9 +3248,9 @@ dependencies = [
 
 [[package]]
 name = "solana-builtins-default-costs"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "66270b84f2ee474b619458ac62d85dbf813085e64eb6fbf5a46ef7305fe7543b"
+checksum = "c3a067006119f5d1849ae5ee5cbe255e6c2f43c9eca3fcf13d718446e7008c4f"
 dependencies = [
  "agave-feature-set",
  "ahash",
@@ -3283,9 +3283,9 @@ dependencies = [
 
 [[package]]
 name = "solana-compute-budget"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "670063c9cbbef07877145937a7866fb204a85d8b97e20e2de0802a9647d5bc70"
+checksum = "428a2f0bb487678bb3fd44be633d27cb6d72319e0aae76929559b75614da0cef"
 dependencies = [
  "solana-fee-structure",
  "solana-program-runtime",
@@ -3293,9 +3293,9 @@ dependencies = [
 
 [[package]]
 name = "solana-compute-budget-instruction"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f85b51e9b58824755bf3f45e5346e70169d3d599ecf2faa382f5fd84f4d4852c"
+checksum = "4241d409bc798aabcfa2e5d64ad483c9886d5fbd154e114d88f2433d48b27904"
 dependencies = [
  "agave-feature-set",
  "solana-borsh",
@@ -3339,9 +3339,9 @@ dependencies = [
 
 [[package]]
 name = "solana-cost-model"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd4d4f661d1d9f5570049df77a96fe4150e8f732cc7726f34f2dee318093b313"
+checksum = "f670f6974a4a1d451a177b0b91a0155b7fd9e77656df9b8331e5116ccd8a7990"
 dependencies = [
  "agave-feature-set",
  "ahash",
@@ -3426,9 +3426,9 @@ dependencies = [
 
 [[package]]
 name = "solana-entry"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "92e3562a6d8f185fbcd725862977bc077d20614d65043642d3bacdb5c49caddb"
+checksum = "e390a1afeb0c5590ccfb8b3efbf542d59f038b1d86ef595aeaa6b9924e75728a"
 dependencies = [
  "agave-transaction-view",
  "agave-votor-messages",
@@ -3686,9 +3686,9 @@ dependencies = [
 
 [[package]]
 name = "solana-leader-schedule"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4dccc92728febabeff1c8493288a793c533a76ed97682a527c056dd5403c11a0"
+checksum = "295480614ecc468e519a97715f998b10d5bab738868e423295a42ad414abf764"
 dependencies = [
  "agave-random",
  "itertools 0.15.0",
@@ -3729,15 +3729,15 @@ dependencies = [
 
 [[package]]
 name = "solana-measure"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "720e09a9cd6691aaf8dbc7007d56ac6e4370108bfbf46d24043a878f745d0264"
+checksum = "2805bc01aef7dc7c99431e0cbc4ff5d912e119951fb651d443dc94cf8dc7219a"
 
 [[package]]
 name = "solana-merkle-tree"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7ee0dcbfb36b67223bc8ef139c599c469eae10574651789b189718fffd544ae"
+checksum = "789b0831a058bfea100f76fbb10990205f3cd34c71999294bc0e111e6d8579b3"
 dependencies = [
  "solana-hash",
  "solana-sha256-hasher",
@@ -3809,9 +3809,9 @@ dependencies = [
 
 [[package]]
 name = "solana-perf"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "604f2dafc9b5fd4fa4efe27d1b3871f872f0a476c83364260a7149411cf75149"
+checksum = "5f1e47f29200b439ab82c35ca2bbd58fda709f79f64765614201f004a268b89f"
 dependencies = [
  "agave-transaction-view",
  "ahash",
@@ -3894,9 +3894,9 @@ dependencies = [
 
 [[package]]
 name = "solana-program-runtime"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a196c69c6c2e5e66e39324973de5fc3b7aa58a1393d6c82d06866d4a7b72804"
+checksum = "f7c7a3846c1388f11ffa4e94deaf648d59b858bb5606cc6eeb7a24d675e5023c"
 dependencies = [
  "base64 0.23.1",
  "itertools 0.15.0",
@@ -3983,9 +3983,9 @@ dependencies = [
 
 [[package]]
 name = "solana-rpc-client"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3265ab4f097d1a0b1b80dd0e4b70fcc578dd55e76913a1845376ff994479a60"
+checksum = "c00b9a3c7f2a694f2f21d8a6015e15a7d5ce7abcdc40f5f385da40a5f6975610"
 dependencies = [
  "agave-votor-messages",
  "async-trait",
@@ -4026,9 +4026,9 @@ dependencies = [
 
 [[package]]
 name = "solana-rpc-client-api"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "886c4bf621d4d9fb16b02d78063e030a6a5948b369a531750daaa49e49f95ea2"
+checksum = "aab0f3f462e37e51c3f810bb4445228d252df7e0ed447f2fdc11f0c82d57f47c"
 dependencies = [
  "anyhow",
  "jsonrpc-core",
@@ -4046,9 +4046,9 @@ dependencies = [
 
 [[package]]
 name = "solana-rpc-client-types"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c171d17ff40a8e6d73a37736a96fc76cceb71f33fac36d975af426a57b78f8b3"
+checksum = "3f3dbfa1c4a68c0c5d7ba9ed4f024f59a15c17601d1ac1f41e88957bcc2e21de"
 dependencies = [
  "base64 0.23.1",
  "bs58",
@@ -4071,9 +4071,9 @@ dependencies = [
 
 [[package]]
 name = "solana-runtime-transaction"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed792499ead43c6b7517a90d72202f6745a648f92e2f92000842f6f68e37d8f7"
+checksum = "55eb3105ad14eda86c8a29456bab93cdd050e781e11ffe31f0de93d5a0be4d14"
 dependencies = [
  "agave-feature-set",
  "agave-transaction-view",
@@ -4324,9 +4324,9 @@ dependencies = [
 
 [[package]]
 name = "solana-svm-callback"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "31b5c49ef0924bbbba202c7e1776d607fa3a4a3ff5d5517b80202cbb8e35d05b"
+checksum = "04c7384938af0b64ce7883d22d0fb39375f5a8bc77d5b63212fa4d9bfa8db868"
 dependencies = [
  "solana-account",
  "solana-clock",
@@ -4336,30 +4336,30 @@ dependencies = [
 
 [[package]]
 name = "solana-svm-feature-set"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "99d4f641caa1a9364cb11bc736e0cee0bb08fddc8004f0cfaea78e3acb59ea52"
+checksum = "14d4da21a841976caf34ceb98a90458fc945a6c12e5690632be0ae733414df30"
 
 [[package]]
 name = "solana-svm-log-collector"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "486f2a7e6de69c8e612befba33f90305e293cd1e70476dba4b5069d874ec8300"
+checksum = "336aad8913e2877107938ed5735aeb5c9309aae1c8872df02fc519475730aaac"
 dependencies = [
  "log",
 ]
 
 [[package]]
 name = "solana-svm-measure"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ba4246cf5b2a18cb03564ddb3696b002124f149fdb1017ec042bbf51119a784"
+checksum = "c35a528b18db01486344b9004cbda4166cebd5f881ea63dd7bd5b383d21cea63"
 
 [[package]]
 name = "solana-svm-timings"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "304da4f96ba8dd3350813c43521ab30c42f7d8730f7d7636b098c4412f14437d"
+checksum = "bb90bcf0d41d1cbaa83a35f4be9f258742f715bf822b219d4046c6799df99e46"
 dependencies = [
  "eager",
  "enum-iterator",
@@ -4382,9 +4382,9 @@ dependencies = [
 
 [[package]]
 name = "solana-svm-type-overrides"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ddcffd468d51246f78307251efdee87d1821cb2cce56c175e2e338162193d0f8"
+checksum = "e020fb633cab26b53d9e86aeb30b4cab28e72ba22819cb64051fc4ea16e23ccd"
 dependencies = [
  "rand 0.9.4",
 ]
@@ -4478,9 +4478,9 @@ dependencies = [
 
 [[package]]
 name = "solana-transaction-context"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "80302cf859334f970d0fa5a4c1c8621af63b8c88e3c983122aa2a2a4dcececfb"
+checksum = "8273e9dc603dc3d9097bb46f2a9a3f875bbb0cc7fd5b7d3060ec172fad89c79d"
 dependencies = [
  "solana-account",
  "solana-instruction 4.0.0",
@@ -4507,9 +4507,9 @@ dependencies = [
 
 [[package]]
 name = "solana-transaction-status"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f4b07218b9a620f5cef0bd6e72e3c9f063d17c41727a4243b728b2c94eaa1f0"
+checksum = "21a8c7d2093334434363ce990a86bf31979689182ab420cec409d70c9f78e9e8"
 dependencies = [
  "Inflector",
  "agave-reserved-account-keys",
@@ -4551,9 +4551,9 @@ dependencies = [
 
 [[package]]
 name = "solana-transaction-status-client-types"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "144672f347bcb42434b675effac64b7ab49a72b05b3b53aa56669e3e9f90db89"
+checksum = "9d8326e058d04980624af95e9f68ae61544729eb9bed39b338a7ac74cf5cce7d"
 dependencies = [
  "base64 0.23.1",
  "bs58",
@@ -4575,9 +4575,9 @@ dependencies = [
 
 [[package]]
 name = "solana-version"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47117cdeb83b3e89085f5fd57847fdba01bad4f42fb1033c34c20e52515888a7"
+checksum = "da5f8f4b6aa22c3073d772803a649ce898c420826f26b5a36a8370e0872b7762"
 dependencies = [
  "agave-feature-set",
  "rand 0.9.4",
@@ -4589,9 +4589,9 @@ dependencies = [
 
 [[package]]
 name = "solana-vote"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c34931f0ebcae9dedeca70cdc640f893efd95928bfc0067113249008cdf6c142"
+checksum = "a81b66424ae14a072a42b42667b6752bfdddffe547b991e27e2d80a1401d8408"
 dependencies = [
  "log",
  "serde",
@@ -4642,9 +4642,9 @@ dependencies = [
 
 [[package]]
 name = "solana-vote-program"
-version = "4.5.1"
+version = "4.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4a5364fb5742261c0cf2e2336444638799e56b93dee714774712ff3b75635cbd"
+checksum = "75107787a09b4abc8aad5a620eac0cc33bc0c9383bad54e7d7603e7ff2663e0f"
 dependencies = [
  "log",
  "solana-account",

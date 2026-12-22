@@ -2,8 +2,8 @@
 
 Every feature Agave defines, with its status on the clusters we serve and its effect on the Firehose block. Statuses are the activation slot, `not activated`, or `pending` (activation requested, takes effect at the next epoch).
 
-* Agave version: `v4.5.1`
-* Statuses checked: 2026-12-16, on `api.mainnet-beta.solana.com`, `api.testnet.solana.com` and `api.devnet.solana.com`
+* Agave version: `v4.5.2`
+* Statuses checked: 2026-12-22, on `api.mainnet-beta.solana.com`, `api.testnet.solana.com` and `api.devnet.solana.com`
 
 Effects:
 
@@ -60,8 +60,7 @@ On each bump, add the features that are new in the target version, review the on
 | `fix_alt_bn128_multiplication_input_length` | `bn2puAyxUx6JUabAxYdKdJ5QHbNNmKw8dCGuGCyRrFN` | 361152000 | 346988256 | 397440000 | values | Syscall input-length handling only. |
 | `fix_alt_bn128_pairing_length_check` | `bnYzodLwmybj7e1HAe98yZrdJTd7we69eMMLgCXqKZm` | 406944000 | 385868256 | 438480000 | values | Syscall input length check. |
 | `formalize_loaded_transaction_data_size` | `DeS7sR48ZcFTUmt5FFEVDr1v1bh73aAbZiZq3SYr8Eh8` | 381888000 | 369884256 | 422496000 | values | Loaded account data size accounting; compute units, fees and load errors. |
-| `full_inflation::devnet_and_testnet` | `DT4n6ABDqs6w4bnfwrXT9rsprcPf6cdDga1egctaPkLC` | not activated | not activated | not activated | values | Changes the inflation rate (runtime/src/bank.rs:3108) and so reward amounts. |
-| `full_inflation::mainnet::certusone::enable` | `7XRJcS5Ud5vxGB54JbK9N2vBZVwnwdBNeJW1ibRgD9gx` | 64800004 | not activated | not activated | values | Only feeds full_inflation_features_enabled() in runtime/src/bank.rs:3115/6477, changing inflation amounts (reward lamports) but not reward kinds. |
+| `full_inflation::mainnet::certusone::enable` | `7XRJcS5Ud5vxGB54JbK9N2vBZVwnwdBNeJW1ibRgD9gx` | 64800004 | not activated | not activated | values | Only feeds full_inflation_features_enabled() in runtime/src/bank.rs:3086/6407, changing inflation amounts (reward lamports) but not reward kinds. |
 | `get_sysvar_syscall_enabled` | `CLCoTADvV64PSrnR6QXty6Fwrt9Xc6EdxSJE4wLRePjq` | 321840000 | 316748256 | 348192000 | values | Enables a sysvar-read syscall; execution results only. |
 | `increase_cpi_account_info_limit` | `H6iVbVaDZgDphcPbcZwc5LoznMPWQfnJ1AM7L1xzqvt5` | 403056000 | 385868256 | 435456000 | values | Raises a CPI account info limit. |
 | `increase_tx_v1_account_lock_limit` | `28mfE1G1NQXsPZCEFSUe2YdX35v3ZVSKvqZBKQfq7HFp` | not activated | not activated | not activated | values | Raises the account lock cap for v1 transactions from 64 to 96 (runtime/src/bank.rs:3892); legacy and v0 stay at 64; account key lists are copied unchanged. |
