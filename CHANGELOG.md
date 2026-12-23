@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v5.0.0-beta.0-fh3.0
+
+* Bumped to [Agave 5.0.0-beta.0](https://github.com/anza-xyz/agave/releases/tag/v5.0.0-beta.0), a beta of the 5.0 line. The Docker image's Solana validator is now `v5.0.0-beta.0-fh3.0`. Agave 5.0.0-beta.0 is not on crates.io yet, so `solana-rpc-client`, `solana-rpc-client-api` and `solana-transaction-status` come from the upstream `v5.0.0-beta.0` tag, pinned by commit. `rust-toolchain.toml` moves to Rust 1.100.1, the version Agave 5.0.0-beta.0 builds with. Agave 5 runs Alpenglow only and cannot follow a cluster that has not activated it.
+* The Geyser plugin interface stays at `agave-geyser-plugin-interface` `8.0.0`, and Agave 5.0.0-beta.0 changes nothing in the Geyser plugin manager or the plugin host. The `solana-*` SDK crates the plugin converts are at the same versions.
+* Agave now cancels the replay of a slot that finality excludes. The transactions it replayed before that are sent to the plugin, but the bank is never frozen or confirmed. The plugin drops the slot when the LIB passes it, like any abandoned fork.
+* `ACTIVATIONS.md`: Agave 5.0.0-beta.0 uses the feature IDs of the 4.5.0 rekeying, the same as Agave 4.5.x, instead of those of 5.0.0-alpha.2. Added `reject_unregistered_static_syscalls` (SIMD-0706), not activated, which changes which program deployments succeed. Agave no longer checks `account_data_direct_mapping`, `virtual_address_space_adjustments` and `deplete_cu_meter_on_vm_failure`, active on every cluster we serve, and removes `remaining_compute_units_syscall_enabled`, `libsecp256k1_fail_on_bad_count`, `chained_merkle_conflict_duplicate_proofs`, `verify_retransmitter_signature`, `vote_only_retransmitter_signed_fec_sets`, `deprecate_legacy_vote_ixs` and `full_inflation::devnet_and_testnet`, never activated. Since the last check, `set_lamports_per_byte_to_2575`, `disable_sbpf_v0_v1_v2_deployment` and `loader_v3_set_program_data_to_elf_length` are activated on mainnet; they change values only. Statuses checked on 2026-12-23.
+
 ## v5.0.0-alpha.2-fh3.0
 
 * Bumped to [Agave 5.0.0-alpha.2](https://github.com/anza-xyz/agave/releases/tag/v5.0.0-alpha.2), an alpha of the new 5.0 line. The Docker image's Solana validator is now `v5.0.0-alpha.2-fh3.0`. Agave 5.0.0-alpha.2 is not on crates.io yet, so `solana-rpc-client`, `solana-rpc-client-api` and `solana-transaction-status` come from the upstream `v5.0.0-alpha.2` tag, pinned by commit. Agave 5 runs Alpenglow only and cannot follow a cluster that has not activated it.
